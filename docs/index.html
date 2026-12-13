@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Ultimate Editor — Behind The Scenes oleh @ngurahmayun_code</title>
+  <meta name="description" content="Cara bikin video 4-layer 3D + Virtual Office pakai AI 100% lokal & gratis (MatAnyone 2, PyMatting, Faster-Whisper, Remotion, FFmpeg)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050b18;
+      --surface: #0b152b;
+      --surface-2: #101e3b;
+      --border: rgba(56, 189, 248, 0.22);
+      --border-soft: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --ice: #e0f2fe;
+      --claude: #e07a5f;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: radial-gradient(circle at 80% 0%, rgba(37, 99, 235, 0.18), transparent 45%),
+                  radial-gradient(circle at 10% 35%, rgba(56, 189, 248, 0.10), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+    nav {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(5, 11, 24, 0.78);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; gap: 16px;
+    }
+    .brand { font-weight: 800; letter-spacing: -0.02em; font-size: 1rem; color: var(--text); text-decoration: none; display: flex; align-items: center; gap: 10px; }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+    .nav-links { display: flex; gap: 20px; align-items: center; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color .2s; }
+    .nav-links a:hover { color: var(--cyan); }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 0.9rem;
+      text-decoration: none; cursor: pointer; border: none; transition: all .2s;
+    }
+    .btn-primary { background: var(--cyan); color: #041021; box-shadow: 0 0 24px rgba(56, 189, 248, 0.35); }
+    .btn-primary:hover { transform: translateY(-1px); background: #7dd3fc; }
+    .btn-ghost { background: rgba(16, 30, 59, 0.75); color: var(--ice); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--cyan); color: #fff; }
+
+    /* Hero */
+    .hero { padding: 64px 0 56px; display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 48px; align-items: center; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--cyan); background: rgba(56, 189, 248, 0.10); border: 1px solid var(--border);
+      padding: 6px 14px; border-radius: 999px; margin-bottom: 20px;
+    }
+    h1 { font-size: clamp(2.1rem, 4.2vw, 3.35rem); line-height: 1.1; letter-spacing: -0.03em; font-weight: 800; margin-bottom: 18px; }
+    h1 em { font-family: 'Instrument Serif', serif; font-style: italic; font-weight: 400; color: var(--cyan); font-size: 1.08em; }
+    .hero p { color: var(--muted); font-size: 1.08rem; margin-bottom: 28px; max-width: 56ch; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 20px; font-size: 0.85rem; color: var(--muted); }
+    .meta-row span strong { color: var(--ice); }
+
+    .phone-frame {
+      position: relative; width: 100%; max-width: 310px; margin: 0 auto;
+      border-radius: 28px; padding: 10px;
+      background: linear-gradient(145deg, rgba(56, 189, 248, 0.35), rgba(16, 30, 59, 0.9));
+      box-shadow: 0 28px 70px rgba(2, 6, 20, 0.85), 0 0 40px rgba(56, 189, 248, 0.16);
+    }
+    .phone-frame video { width: 100%; display: block; border-radius: 20px; aspect-ratio: 9/16; object-fit: cover; background: #000; }
+
+    /* Sections */
+    section { padding: 56px 0; border-top: 1px solid var(--border-soft); }
+    .sec-kicker { color: var(--cyan); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; margin-bottom: 8px; }
+    h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); letter-spacing: -0.025em; margin-bottom: 10px; }
+    .sec-desc { color: var(--muted); max-width: 65ch; margin-bottom: 32px; }
+
+    /* Before/After Interactive Slider */
+    .ba-wrap {
+      display: grid; grid-template-columns: 360px 1fr; gap: 36px; align-items: center;
+      background: var(--surface); border: 1px solid var(--border-soft); border-radius: 22px; padding: 28px;
+    }
+    .ba-slider {
+      position: relative; width: 100%; aspect-ratio: 9/16; border-radius: 16px; overflow: hidden;
+      cursor: ew-resize; user-select: none; border: 2px solid var(--border);
+    }
+    .ba-slider img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+    .ba-after { clip-path: inset(0 0 0 50%); }
+    .ba-handle {
+      position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: var(--cyan);
+      box-shadow: 0 0 14px var(--cyan); pointer-events: none;
+    }
+    .ba-knob {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 38px; height: 38px; border-radius: 50%; background: var(--cyan); color: #041021;
+      display: grid; place-items: center; font-weight: 800; font-size: 0.85rem;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    }
+    .ba-tag {
+      position: absolute; bottom: 12px; padding: 4px 10px; border-radius: 6px;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; background: rgba(5,11,24,0.82); color: #fff;
+    }
+    .ba-tag.left { left: 12px; } .ba-tag.right { right: 12px; color: var(--cyan); }
+
+    /* Tools Grid */
+    .tools-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .tool-card {
+      background: var(--surface); border: 1px solid var(--border-soft); border-radius: 16px; padding: 20px;
+      transition: border-color .2s, transform .2s;
+    }
+    .tool-card:hover { border-color: var(--border); transform: translateY(-2px); }
+    .tool-step { font-size: 0.74rem; font-weight: 700; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+    .tool-card h3 { font-size: 1.08rem; margin-bottom: 6px; }
+    .tool-card p { font-size: 0.9rem; color: var(--muted); }
+
+    /* Steps Cards */
+    .step-block { margin-bottom: 44px; }
+    .step-block h3 { font-size: 1.3rem; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+    .step-num {
+      font-size: 0.78rem; padding: 3px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14); color: var(--cyan); border: 1px solid var(--border);
+    }
+    .step-block p { color: var(--muted); margin-bottom: 16px; max-width: 72ch; }
+    .card-img {
+      width: 100%; border-radius: 16px; border: 1px solid var(--border-soft);
+      box-shadow: 0 18px 44px rgba(2, 6, 20, 0.65); display: block;
+    }
+
+    /* Prompt Box */
+    .prompt-box {
+      position: relative; background: #040915; border: 1px solid var(--border); border-radius: 16px;
+      padding: 24px; font-family: 'JetBrains Mono', monospace; font-size: 0.84rem;
+      color: var(--ice); white-space: pre-wrap; line-height: 1.6; overflow-x: auto;
+    }
+    .copy-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 12px; }
+
+    footer {
+      border-top: 1px solid var(--border-soft); padding: 36px 0 56px; text-align: center;
+      color: var(--muted); font-size: 0.9rem;
+    }
+    footer a { color: var(--cyan); text-decoration: none; }
+
+    @media (max-width: 820px) {
+      .hero { grid-template-columns: 1fr; padding-top: 36px; }
+      .ba-wrap { grid-template-columns: 1fr; }
+      .nav-links a.hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="container nav-inner">
+      <a href="#" class="brand"><span class="brand-dot"></span> AI Ultimate Editor</a>
+      <div class="nav-links">
+        <a href="#tools" class="hide-sm">Tools</a>
+        <a href="#steps" class="hide-sm">Behind The Scenes</a>
+        <a href="#prompt" class="hide-sm">Master Prompt</a>
+        <a href="https://github.com/mayunngrh/ai_ultimate_editor" target="_blank" class="btn btn-ghost">GitHub Repo</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero" style="border-top: none;">
+      <div>
+        <div class="kicker">Puja Teknologi Masa Kini · Webinar Dunia Coding #147</div>
+        <h1>Aku cuma rekam <em>1 take.</em> AI yang ngerjain sisanya.</h1>
+        <p>
+          Dari kamar tidur biasa (gorden garis-garis + lampu ungu) menjadi kantor eksekutif biru dengan <strong>4-layer 3D captions</strong>, <em>relighting</em>, <strong>33 micro-SFX</strong>, dan <em>diagonal laser peel</em> — <strong>100% lokal &amp; gratis</strong> di Apple Silicon tanpa API berbayar.
+        </p>
+        <div class="hero-actions">
+          <a href="#prompt" class="btn btn-primary">Copy Master Prompt</a>
+          <a href="#steps" class="btn btn-ghost">Lihat Behind The Scenes</a>
+        </div>
+        <div class="meta-row">
+          <span><strong>Engine:</strong> MatAnyone 2 + Remotion</span>
+          <span><strong>Durasi:</strong> 21.8s (654 frame @ 30fps)</span>
+          <span><strong>Biaya API:</strong> Rp 0</span>
+        </div>
+      </div>
+      <div class="phone-frame">
+        <video controls playsinline poster="../assets/media/after_v5.jpg">
+          <source src="../assets/media/demo-v5.mp4" type="video/mp4" />
+        </video>
+      </div>
+    </section>
+
+    <section id="compare">
+      <div class="sec-kicker">Interactive Comparison</div>
+      <h2>Geser untuk lihat bedanya</h2>
+      <p class="sec-desc">Kiri: footage mentah kamar asli. Kanan: hasil akhir setelah virtual room, PyMatting color decontamination, sapphire relighting, dan 4-layer 3D typography.</p>
+      <div class="ba-wrap">
+        <div class="ba-slider" id="baSlider">
+          <img src="../assets/media/before_raw.jpg" alt="Raw Bedroom Take" />
+          <img src="../assets/media/after_v5.jpg" alt="Final AI Studio Output" class="ba-after" id="baAfter" />
+          <div class="ba-handle" id="baHandle"><div class="ba-knob">↔</div></div>
+          <span class="ba-tag left">RAW</span>
+          <span class="ba-tag right">FINAL AI (v5)</span>
+        </div>
+        <div>
+          <h3 style="font-size: 1.35rem; margin-bottom: 12px;">Kenapa nggak kelihatan kayak "tempelan"?</h3>
+          <p style="color: var(--muted); margin-bottom: 14px;">
+            Kunci utamanya ada di tiga hal: <strong>arah cahaya ruangan virtual</strong> yang nyontek <em>rim-light</em> asli rambut, <strong>PyMatting Color Decontamination</strong> yang menyapu bersih warna gorden krem di pinggir tubuh, dan <strong>meja depan yang di-warp</strong> menutupi potongan keyboard asli.
+          </p>
+          <p style="color: var(--muted);">
+            Dan pas masuk detik <code>00:14.07</code> (<em>"tapi boong!"</em>), seluruh virtual office + relighting-nya literally dikelupas balik ke kamar asli pakai <em>diagonal cyan laser</em>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tools">
+      <div class="sec-kicker">The Free Local Stack</div>
+      <h2>Tools &amp; Kegunaannya</h2>
+      <p class="sec-desc">Tidak perlu Beeble berbayar atau editor video manual. Seluruh pipeline ini dijalankan secara lokal dan gratis:</p>
+      <div class="tools-grid">
+        <div class="tool-card">
+          <div class="tool-step">01 · AI Director</div>
+          <h3>Google Antigravity</h3>
+          <p>Menyusun cutlist, menulis kode Python &amp; Remotion, menginspeksi frame QA, hingga mengorkestrasi render SDR + HDR.</p>
+        </div>
+        <div class="tool-card">
+          <div class="tool-step">02 · Virtual Room</div>
+          <h3>Gemini Image (Nano Banana)</h3>
+          <p>Menghasilkan plate kantor biru 9:16 dengan jendela kanan &amp; sudut meja yang selaras dengan cahaya asli wajah.</p>
+        </div>
+        <div class="tool-card">
+          <div class="tool-step">03 · Video Matting</div>
+          <h3>MatAnyone 2 + BiRefNet</h3>
+          <p>BiRefNet membuat seed mask Frame 0, lalu MatAnyone 2 (CVPR 2026) menjaga potongan 654 frame bebas flicker.</p>
+        </div>
+        <div class="tool-card">
+          <div class="tool-step">04 · Anti-Halo &amp; Relight</div>
+          <h3>PyMatting + OpenCV</h3>
+          <p>Menghapus halo gorden pada tepi jari/rambut lewat <code>estimate_foreground_ml</code> dan memberi cyan rim light-wrap.</p>
+        </div>
+        <div class="tool-card">
+          <div class="tool-step">05 · Syllable Timing</div>
+          <h3>Faster-Whisper + SciPy RMS</h3>
+          <p>Transkripsi kata lalu geser otomatis ke puncak 10ms RMS waveform agar animasi kata pas di suku kata pertama.</p>
+        </div>
+        <div class="tool-card">
+          <div class="tool-step">06 · 3D Motion &amp; Export</div>
+          <h3>Remotion + FFmpeg</h3>
+          <p>Merender 4-layer 3D parallax (ProRes 4444), mixing 33 micro-SFX (-16 LUFS), dan export Rec.709 SDR + 10-bit HLG HDR.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="steps">
+      <div class="sec-kicker">Step-by-Step Breakdown</div>
+      <h2>Di balik layar: 6 tahap pembuatannya</h2>
+      <p class="sec-desc">Terinspirasi dari breakdown Shaan Johari (<code>@viashaan</code>), disesuaikan dengan stack 100% lokal dan gratis.</p>
+
+      <div class="step-block">
+        <h3><span class="step-num">Step 1</span> Virtual Room &amp; Directional Relighting</h3>
+        <p>Background kantor biru dibuat mengikuti posisi jendela kanan yang sama dengan cahaya asli di rambut, ditambah meja depan yang di-warp menutupi keyboard kamar.</p>
+        <img class="card-img" src="../assets/cards/02-room.jpg" alt="Step 1 Virtual Room" loading="lazy" />
+      </div>
+
+      <div class="step-block">
+        <h3><span class="step-num">Step 2</span> MatAnyone 2 + PyMatting Color Decontamination</h3>
+        <p>Mengganti segmentasi foto biasa dengan MatAnyone 2 (memory-based video matting) dan PyMatting agar tepi rambut serta jari bebas dari halo terang gorden.</p>
+        <img class="card-img" src="../assets/cards/03-cutout.jpg" alt="Step 2 Video Matting" loading="lazy" />
+      </div>
+
+      <div class="step-block">
+        <h3><span class="step-num">Step 3</span> Faster-Whisper + 10ms RMS Waveform Snap</h3>
+        <p>Setiap timestamp awal kata dari Faster-Whisper dicocokkan ke serangan gelombang suara (waveform onset) sehingga teks tidak telat 2–3 frame.</p>
+        <img class="card-img" src="../assets/cards/04-timing.jpg" alt="Step 3 Syllable Timing" loading="lazy" />
+      </div>
+
+      <div class="step-block">
+        <h3><span class="step-num">Step 4</span> The 4-Layer 3D Stack</h3>
+        <p>Empat layer terpisah (Ruangan 0.94× · Teks Belakang 0.98× · Subjek 1.00× · Caption Depan &amp; Meja 1.04×) bergerak bersamaan mengikuti kamera virtual.</p>
+        <img class="card-img" src="../assets/cards/05-layers.jpg" alt="Step 4 4-Layer 3D Stack" loading="lazy" />
+      </div>
+
+      <div class="step-block">
+        <h3><span class="step-num">Step 5</span> Sound Design &amp; Dead-Stop Silence Drop</h3>
+        <p>Voice dinormalisasi ke -16 LUFS, BGM dipotong di area vokal 2.4kHz lalu dimatikan total 2.4 detik saat punchline "Tapi... tapi boong!", diperkuat 33 micro-SFX.</p>
+        <img class="card-img" src="../assets/cards/06-sound.jpg" alt="Step 5 Sound Design" loading="lazy" />
+      </div>
+
+      <div class="step-block">
+        <h3><span class="step-num">Step 6</span> Ease-In-Out Face Zoom &amp; Diagonal Laser Peel</h3>
+        <p>Hook dibuka dengan close-up wajah (menghindari tangan yang melambai cepat), lalu zoom-out mulus tanpa jeda, dan ditutup laser peel balik ke kamar asli.</p>
+        <img class="card-img" src="../assets/cards/07-camera-and-twist.jpg" alt="Step 6 Camera and Peel" loading="lazy" />
+      </div>
+    </section>
+
+    <section id="prompt">
+      <div class="sec-kicker">Try It Yourself</div>
+      <h2>Master Prompt Siap Pakai</h2>
+      <p class="sec-desc">Paste prompt ini ke AI Coding Agent kamu (Antigravity / Claude Code / Codex) di folder yang berisi video talking-head kamu.</p>
+      <div class="copy-bar">
+        <span style="color: var(--muted); font-size: 0.9rem;">100% Lokal · MatAnyone 2 + PyMatting + Faster-Whisper + Remotion + FFmpeg</span>
+        <button class="btn btn-primary" id="copyBtn" onclick="copyPrompt()">Copy Master Prompt</button>
+      </div>
+      <div class="prompt-box" id="promptText">Edit video talking-head vertikal (9:16) milikku dengan gaya editorial 4-layer 3D (teks besar di belakang kepala, caption editorial di depan, dan ganti ruangan virtual) secara 100% lokal dan gratis tanpa aplikasi edit video manual dan tanpa API berbayar.
+
+1. Tanyakan dulu:
+   - File video mentahnya, bagian mana yang ingin dipotong/dipakai, dan apakah ada jeda komedi atau plot twist yang harus dipertahankan.
+   - Vibe/warna ruangan virtual yang aku mau — buatkan gambar background 9:16 yang arah jendela/lampunya cocok dengan cahaya asli di wajahku.
+   - Kata-kata kunci (Hero Words) yang ditaruh besar di belakang kepala, serta ejaan nama brand agar transkrip tidak salah ketik.
+
+2. Siapkan environment lokal (Python + FFmpeg + Remotion):
+   - Potong video bersih ke master kerja (simpan Rec.709 SDR dan pertahankan 10-bit HLG HDR jika sumbernya iPhone HDR).
+   - Ekstrak audio 16 kHz mono ke numpy array, jalankan faster-whisper (word_timestamps=True, tanpa initial_prompt), lalu geser setiap start kata ke puncak onset RMS 10ms pada waveform audio.
+
+3. Video Alpha Matting &amp; Color Decontamination:
+   - Ambil mask Frame 0 dengan BiRefNet-portrait (fp32), lalu jalankan MatAnyone 2 untuk alpha matte 654+ frame yang stabil. Jika ada gerakan tangan cepat yang blur menyatu dengan background, lakukan 2x cropped Hand-ROI refinement + palm-locked completion.
+   - Jalankan PyMatting (estimate_foreground_ml) di area tepi semi-transparan untuk menghapus halo background lama, lalu beri color relighting &amp; edge light-wrap tipis sesuai ruangan baru.
+
+4. Bangun komposisi 4-layer 3D di Remotion (1080×1920, 30fps):
+   - Z0 (0.94×): Ruangan virtual hidup (breathing light, bokeh dust, DOF blur).
+   - Z1 (0.98×): Hero word Anton kapital di belakang kepala (terukur dari tracking puncak kepala).
+   - Z2 (1.00×): Subjek hasil matting + relighting (+ warped foreground desk jika perlu).
+   - Z3 (1.04×): Caption depan 2-font (Inter Bold + Instrument Serif Italic), tidak menduplikasi kata belakang kepala.
+
+5. Sound Design &amp; Dual Export:
+   - Normalisasi suara (-16 LUFS, highpass 80Hz, headroom -3dB), mix BGM dengan EQ pocket 2.4kHz + silence drop jika ada punchline, dan tempatkan micro-SFX tepat di frame animasi.
+   - Export v-SDR.mp4 (H.264 BT.709), v-HDR.mp4 (HEVC Main 10 HLG jika sumber HDR), dan .srt. Wajib inspeksi visual frame-by-frame sebelum selesai.</div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Dibuat oleh <strong>Ngurah Mayun</strong> (<a href="https://instagram.com/ngurahmayun_code" target="_blank">@ngurahmayun_code</a>) ·
+      Puja Teknologi Masa Kini · Opener <strong>Webinar Dunia Coding #147</strong><br/>
+      Inspirasi breakdown: Shaan Johari (@viashaan)
+    </div>
+  </footer>
+
+  <script>
+    const slider = document.getElementById('baSlider');
+    const afterImg = document.getElementById('baAfter');
+    const handle = document.getElementById('baHandle');
+    let dragging = false;
+
+    function updatePos(clientX) {
+      const rect = slider.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+      afterImg.style.clipPath = `inset(0 0 0 ${pct}%)`;
+      handle.style.left = `${pct}%`;
+    }
+    slider.addEventListener('pointerdown', (e) => { dragging = true; slider.setPointerCapture(e.pointerId); updatePos(e.clientX); });
+    slider.addEventListener('pointermove', (e) => { if (dragging) updatePos(e.clientX); });
+    slider.addEventListener('pointerup', () => { dragging = false; });
+
+    function copyPrompt() {
+      const txt = document.getElementById('promptText').innerText;
+      navigator.clipboard.writeText(txt).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.innerText = 'Tersalin ✓';
+        setTimeout(() => btn.innerText = 'Copy Master Prompt', 2000);
+      });
+    }
+  </script>
+</body>
+</html>
